@@ -1,0 +1,5 @@
+node_modules/
+database/manutencao.db
+Proposta_Trabalho_API_Banco_de_Dados.pdf
+.env
+*.log

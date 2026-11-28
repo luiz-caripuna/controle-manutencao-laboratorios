@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Controle de Manutenção de Equipamentos e Laboratórios</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div>
+        <h1>Controle de Manutenção de Equipamentos</h1>
+        <p class="subtitle">Gestão Técnica de Laboratórios, Patrimônio e Revisões</p>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-novo-laboratorio" class="btn btn-secondary" type="button">+ Novo Laboratório</button>
+        <button id="btn-novo-equipamento" class="btn btn-primary" type="button">+ Novo Equipamento</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="feedback-banner" class="feedback hidden" role="status" aria-live="polite">
+      <span id="feedback-text"></span>
+      <button id="feedback-close" class="feedback-close" type="button" aria-label="Fechar mensagem">&times;</button>
+    </div>
+
+    <section class="kpis" aria-label="Indicadores de manutenção">
+      <article class="kpi-card">
+        <span class="kpi-label">Equipamentos Registrados</span>
+        <strong id="kpi-total-equipamentos" class="kpi-value">-</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Operacionais</span>
+        <strong id="kpi-operacionais" class="kpi-value">-</strong>
+      </article>
+      <article class="kpi-card kpi-alert">
+        <span class="kpi-label">Manutenção / Defeito</span>
+        <strong id="kpi-pendentes" class="kpi-value">-</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Custo Acumulado</span>
+        <strong id="kpi-custo-total" class="kpi-value">-</strong>
+      </article>
+    </section>
+
+    <section class="panel" aria-labelledby="titulo-equipamentos">
+      <div class="panel-header">
+        <h2 id="titulo-equipamentos">Equipamentos por Laboratório</h2>
+        <span id="total-resultados" class="muted"></span>
+      </div>
+
+      <form id="filtros-form" class="filters-grid">
+        <div class="field">
+          <label for="filtro-nome">Buscar (equipamento, patrimônio ou fabricante)</label>
+          <input id="filtro-nome" type="text" placeholder="Ex.: Switch, PAT-2026, Dell...">
+        </div>
+
+        <div class="field">
+          <label for="filtro-laboratorio">Laboratório</label>
+          <select id="filtro-laboratorio">
+            <option value="">Todos os laboratórios</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="filtro-ordenacao">Ordenar por</label>
+          <select id="filtro-ordenacao">
+            <option value="id:desc">Mais recentes</option>
+            <option value="nome:asc">Equipamento (A–Z)</option>
+            <option value="nome:desc">Equipamento (Z–A)</option>
+            <option value="proxima_revisao:asc">Revisão mais próxima</option>
+            <option value="custo_manutencao:desc">Maior custo</option>
+            <option value="custo_manutencao:asc">Menor custo</option>
+          </select>
+        </div>
+
+        <div class="field field-checkbox">
+          <label class="checkbox-label">
+            <input id="filtro-pendentes" type="checkbox">
+            <span>Somente manutenção/defeito</span>
+          </label>
+        </div>
+
+        <div class="filter-buttons">
+          <button class="btn btn-primary" type="submit">Filtrar</button>
+          <button id="btn-limpar-filtros" class="btn btn-ghost" type="button">Limpar</button>
+        </div>
+      </form>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Patrimônio</th>
+              <th>Equipamento</th>
+              <th>Laboratório</th>
+              <th>Fabricante</th>
+              <th>Próx. Revisão</th>
+              <th class="num">Custo Manut.</th>
+              <th>Status</th>
+              <th class="actions-col">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-equipamentos">
+            <tr>
+              <td colspan="8" class="empty-cell">Carregando equipamentos...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination">
+        <button id="btn-prev-page" class="btn btn-secondary" type="button">Anterior</button>
+        <span id="paginacao-info" class="muted">Página 1 de 1</span>
+        <button id="btn-next-page" class="btn btn-secondary" type="button">Próxima</button>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="titulo-relatorio">
+      <div class="panel-header">
+        <h2 id="titulo-relatorio">Relatório Consolidado por Laboratório</h2>
+        <span class="muted">Agregação executada no banco SQLite via GROUP BY</span>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Laboratório</th>
+              <th>Localização</th>
+              <th class="num">Equipamentos</th>
+              <th class="num">Operacionais</th>
+              <th class="num">Em Manutenção</th>
+              <th class="num">Com Defeito</th>
+              <th class="num">Custo Total</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-relatorio">
+            <tr>
+              <td colspan="7" class="empty-cell">Carregando relatório...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="modal-equipamento" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-equipamento-titulo">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-equipamento-titulo">Novo Equipamento</h3>
+        <button id="fechar-modal-equipamento" class="icon-close" type="button" aria-label="Fechar">&times;</button>
+      </div>
+
+      <form id="form-equipamento" novalidate>
+        <input id="equipamento-id" type="hidden">
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="equipamento-nome">Nome do Equipamento *</label>
+            <input id="equipamento-nome" type="text" placeholder="Ex.: Switch Gerenciável 24P">
+          </div>
+
+          <div class="field">
+            <label for="equipamento-patrimonio">Patrimônio *</label>
+            <input id="equipamento-patrimonio" type="text" placeholder="Ex.: PAT-2026-013">
+          </div>
+
+          <div class="field">
+            <label for="equipamento-laboratorio">Laboratório *</label>
+            <select id="equipamento-laboratorio">
+              <option value="">Selecione...</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="equipamento-fabricante">Fabricante *</label>
+            <input id="equipamento-fabricante" type="text" placeholder="Ex.: Dell Technologies">
+          </div>
+
+          <div class="field">
+            <label for="equipamento-status">Status *</label>
+            <select id="equipamento-status">
+              <option value="Operacional">Operacional</option>
+              <option value="Em Manutenção">Em Manutenção</option>
+              <option value="Com Defeito">Com Defeito</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="equipamento-revisao">Próxima Revisão *</label>
+            <input id="equipamento-revisao" type="date">
+          </div>
+
+          <div class="field">
+            <label for="equipamento-custo">Custo de Manutenção (R$) *</label>
+            <input id="equipamento-custo" type="number" min="0" step="0.01" placeholder="0.00">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="equipamento-observacoes">Observações Técnicas</label>
+          <textarea id="equipamento-observacoes" rows="3" placeholder="Histórico de defeitos, peças substituídas ou notas de inspeção"></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button id="cancelar-modal-equipamento" class="btn btn-ghost" type="button">Cancelar</button>
+          <button class="btn btn-primary" type="submit">Salvar Registro</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-laboratorio" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-laboratorio-titulo">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="modal-laboratorio-titulo">Novo Laboratório</h3>
+        <button id="fechar-modal-laboratorio" class="icon-close" type="button" aria-label="Fechar">&times;</button>
+      </div>
+
+      <form id="form-laboratorio" novalidate>
+        <div class="field">
+          <label for="laboratorio-nome">Nome do Laboratório *</label>
+          <input id="laboratorio-nome" type="text" placeholder="Ex.: Lab. Sistemas Embarcados">
+        </div>
+        <div class="field">
+          <label for="laboratorio-bloco">Bloco / Sala *</label>
+          <input id="laboratorio-bloco" type="text" placeholder="Ex.: Bloco C - Sala 204">
+        </div>
+        <div class="field">
+          <label for="laboratorio-responsavel">Responsável Técnico *</label>
+          <input id="laboratorio-responsavel" type="text" placeholder="Ex.: Prof. João Martins">
+        </div>
+        <div class="modal-footer">
+          <button id="cancelar-modal-laboratorio" class="btn btn-ghost" type="button">Cancelar</button>
+          <button class="btn btn-primary" type="submit">Cadastrar Laboratório</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-detalhes" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-detalhes-titulo">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="modal-detalhes-titulo">Ficha Técnica do Equipamento</h3>
+        <button id="fechar-modal-detalhes" class="icon-close" type="button" aria-label="Fechar">&times;</button>
+      </div>
+      <div id="detalhes-conteudo" class="details-body"></div>
+      <div class="modal-footer">
+        <button id="btn-fechar-detalhes" class="btn btn-primary" type="button">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
