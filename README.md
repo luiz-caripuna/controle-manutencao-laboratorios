@@ -32,7 +32,19 @@ Sistema Web em três camadas (Front-end em HTML/CSS/JavaScript puro, Back-end em
 
 - **Node.js** (versão 18 ou superior) e **npm** instalados na máquina.
 
-### 1. Instalar as dependências
+### Execução rápida (comando único)
+
+Na raiz do projeto, execute o comando abaixo para instalar as dependências, criar/popular o banco e iniciar o servidor de uma só vez:
+
+```bash
+npm install && npm run db:init && npm start
+```
+
+Depois, abra `http://localhost:3000` no navegador.
+
+### Passo a passo detalhado
+
+#### 1. Instalar as dependências
 
 Na raiz do projeto, execute:
 
