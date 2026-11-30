@@ -30,15 +30,27 @@ Sistema Web em três camadas (Front-end em HTML/CSS/JavaScript puro, Back-end em
 
 ### Pré-requisitos
 
-- **Node.js** (versão 18 ou superior) e **npm** instalados na máquina.
+- **Node.js** (versão 20.17 ou superior — LTS recomendada) e **npm** instalados na máquina.
 
-### Execução rápida (comando único)
+### Execução rápida
 
-Na raiz do projeto, execute o comando abaixo para instalar as dependências, criar/popular o banco e iniciar o servidor de uma só vez:
+Na raiz do projeto, execute os comandos abaixo em sequência (compatível com qualquer terminal no Windows, Linux ou macOS):
 
-```bash
-npm install && npm run db:init && npm start
+```text
+npm install
+npm run db:init
+npm start
 ```
+
+Se preferir em linha única:
+- **Linux, macOS, Git Bash, CMD ou PowerShell 7+:**
+  ```bash
+  npm install && npm run db:init && npm start
+  ```
+- **Windows PowerShell 5.1 (padrão do Windows 10/11):**
+  ```powershell
+  npm install; if ($?) { npm run db:init }; if ($?) { npm start }
+  ```
 
 Depois, abra `http://localhost:3000` no navegador.
 
@@ -52,7 +64,7 @@ Na raiz do projeto, execute:
 npm install
 ```
 
-### 2. Criar e popular o banco de dados
+#### 2. Criar e popular o banco de dados
 
 Execute o script de inicialização (que aplica `database/schema.sql` e `database/seed.sql`, criando 5 laboratórios e 12 equipamentos iniciais em `database/manutencao.db`):
 
@@ -60,7 +72,7 @@ Execute o script de inicialização (que aplica `database/schema.sql` e `databas
 npm run db:init
 ```
 
-### 3. Iniciar o servidor local
+#### 3. Iniciar o servidor local
 
 ```bash
 npm start
@@ -68,7 +80,7 @@ npm start
 
 O servidor será iniciado em `http://localhost:3000`.
 
-### 4. Abrir a página web
+#### 4. Abrir a página web
 
 Com o servidor em execução, acesse no navegador:
 

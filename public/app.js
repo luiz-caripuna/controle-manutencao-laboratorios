@@ -1,6 +1,8 @@
-const API_BASE = window.location.origin.startsWith('http')
-  ? `${window.location.origin}/api`
-  : 'http://localhost:3000/api';
+const LIVE_SERVER_PORTS = ['5500', '5501', '5502'];
+const API_BASE =
+  !window.location.origin.startsWith('http') || LIVE_SERVER_PORTS.includes(window.location.port)
+    ? 'http://localhost:3000/api'
+    : `${window.location.origin}/api`;
 
 const state = {
   page: 1,
@@ -36,6 +38,7 @@ const els = {
   btnLimparFiltros: document.getElementById('btn-limpar-filtros'),
   modalEquipamento: document.getElementById('modal-equipamento'),
   modalEquipamentoTitulo: document.getElementById('modal-equipamento-titulo'),
+  erroModalEquipamento: document.getElementById('erro-modal-equipamento'),
   formEquipamento: document.getElementById('form-equipamento'),
   equipamentoId: document.getElementById('equipamento-id'),
   equipamentoNome: document.getElementById('equipamento-nome'),
@@ -47,6 +50,7 @@ const els = {
   equipamentoCusto: document.getElementById('equipamento-custo'),
   equipamentoObservacoes: document.getElementById('equipamento-observacoes'),
   modalLaboratorio: document.getElementById('modal-laboratorio'),
+  erroModalLaboratorio: document.getElementById('erro-modal-laboratorio'),
   formLaboratorio: document.getElementById('form-laboratorio'),
   laboratorioNome: document.getElementById('laboratorio-nome'),
   laboratorioBloco: document.getElementById('laboratorio-bloco'),
@@ -69,9 +73,12 @@ function formatDate(isoDate) {
 }
 
 function escapeHtml(text) {
-  const div = document.createElement('div');
-  div.textContent = text ?? '';
-  return div.innerHTML;
+  return String(text ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 function renderStatusBadge(status) {
@@ -91,6 +98,16 @@ function showFeedback(message, type = 'success') {
 
 function hideFeedback() {
   els.feedback.classList.add('hidden');
+}
+
+function showModalError(el, message) {
+  el.textContent = message;
+  el.classList.remove('hidden');
+}
+
+function clearModalError(el) {
+  el.textContent = '';
+  el.classList.add('hidden');
 }
 
 async function apiRequest(endpoint, options = {}) {
@@ -221,6 +238,7 @@ async function atualizarTudo() {
 
 function abrirModalEquipamento(equipamento = null) {
   els.formEquipamento.reset();
+  clearModalError(els.erroModalEquipamento);
   if (equipamento) {
     els.modalEquipamentoTitulo.textContent = `Editar Equipamento #${equipamento.id}`;
     els.equipamentoId.value = String(equipamento.id);
@@ -242,6 +260,7 @@ function abrirModalEquipamento(equipamento = null) {
 }
 
 function fecharModalEquipamento() {
+  clearModalError(els.erroModalEquipamento);
   els.modalEquipamento.classList.add('hidden');
 }
 
@@ -349,12 +368,15 @@ document.getElementById('cancelar-modal-equipamento').addEventListener('click', 
 
 document.getElementById('btn-novo-laboratorio').addEventListener('click', () => {
   els.formLaboratorio.reset();
+  clearModalError(els.erroModalLaboratorio);
   els.modalLaboratorio.classList.remove('hidden');
 });
 document.getElementById('fechar-modal-laboratorio').addEventListener('click', () => {
+  clearModalError(els.erroModalLaboratorio);
   els.modalLaboratorio.classList.add('hidden');
 });
 document.getElementById('cancelar-modal-laboratorio').addEventListener('click', () => {
+  clearModalError(els.erroModalLaboratorio);
   els.modalLaboratorio.classList.add('hidden');
 });
 
@@ -367,6 +389,7 @@ document.getElementById('btn-fechar-detalhes').addEventListener('click', () => {
 
 els.formEquipamento.addEventListener('submit', async (event) => {
   event.preventDefault();
+  clearModalError(els.erroModalEquipamento);
 
   const id = els.equipamentoId.value;
   const payload = {
@@ -398,12 +421,14 @@ els.formEquipamento.addEventListener('submit', async (event) => {
     fecharModalEquipamento();
     await atualizarTudo();
   } catch (err) {
+    showModalError(els.erroModalEquipamento, err.message);
     showFeedback(err.message, 'error');
   }
 });
 
 els.formLaboratorio.addEventListener('submit', async (event) => {
   event.preventDefault();
+  clearModalError(els.erroModalLaboratorio);
   const payload = {
     nome: els.laboratorioNome.value.trim(),
     bloco: els.laboratorioBloco.value.trim(),
@@ -415,11 +440,13 @@ els.formLaboratorio.addEventListener('submit', async (event) => {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+    clearModalError(els.erroModalLaboratorio);
     els.modalLaboratorio.classList.add('hidden');
     showFeedback(`Laboratório "${criado.nome}" cadastrado com sucesso!`, 'success');
     await carregarLaboratorios();
     await carregarRelatorio();
   } catch (err) {
+    showModalError(els.erroModalLaboratorio, err.message);
     showFeedback(err.message, 'error');
   }
 });
